@@ -3,6 +3,14 @@ services:
     image: postgres:17-alpine
     container_name: express-postgres
     restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}services:
+  db:
+    image: postgres:17-alpine
+    container_name: express-postgres
+    restart: unless-stopped
 
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -43,6 +51,39 @@ services:
       db:
         condition: service_healthy
 
+    command: >
+      sh -c "npx prisma generate &&
+             npx prisma db push &&
+             npm run dev"
+
+volumes:
+  postgres_data:
+    ports:
+      - "${DB_PORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./express-api
+      dockerfile: Dockerfile
+    container_name: express-api
+    restart: unless-stopped
+    ports:
+      - "${API_PORT}:3000"
+    env_file:
+      - .env
+    volumes:
+      - ./express-api:/app
+      - /app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
     command: >
       sh -c "npx prisma generate &&
              npx prisma db push &&

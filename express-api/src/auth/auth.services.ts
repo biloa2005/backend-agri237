@@ -44,15 +44,7 @@ export async function registerUser(input: RegisterInput) {
     throw new AuthError(409, 'Un compte utilise déjà cet email');
   }
 
-  if (input.telephone) {
-    const existingPhone = await prisma.utilisateur.findUnique({
-      where: { telephone: input.telephone },
-      select: { id: true },
-    });
-    if (existingPhone) {
-      throw new AuthError(409, 'Un compte utilise déjà ce numéro de téléphone');
-    }
-  }
+  
 
   // Hachage sécurisé avec Argon2id (par défaut dans argon2)
   const motDePasseHash = await argon2.hash(input.motDePasse, {
