@@ -2,7 +2,7 @@ import argon2 from 'argon2';
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { prisma } from '../config/prisma.js';
 import { env } from '../config/env.js';
-import { LoginInput, RegisterInput } from './auth.schema.js';
+import type { LoginInput, RegisterInput } from './auth.schema.js';
 
 export class AuthError extends Error {
   constructor(
