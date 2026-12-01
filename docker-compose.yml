@@ -23,6 +23,9 @@ services:
       dockerfile: Dockerfile
     container_name: express-api
     restart: unless-stopped
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
     ports:
       - "${API_PORT}:3000"
     env_file:

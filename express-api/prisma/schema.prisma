@@ -194,7 +194,7 @@ model MessageChatbot {
 
 model Avis {
   id          String   @id @default(uuid())
-  note        Int      // 1 à 5, à valider dans le backend
+  note        Int      // 1 à 5
   commentaire String?  @db.Text
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
