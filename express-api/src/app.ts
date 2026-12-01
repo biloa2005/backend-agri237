@@ -2,7 +2,8 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import authRouter from "./auth/auth.routes.js"; // adaptez le chemin selon votre dossier
-
+import annoncesRouter from "./annonces/annonces.routes.js";
+import financesRouter from "./finances/finances.routes.js";
 const app = express();
 
 app.use(helmet());
@@ -24,5 +25,6 @@ app.get("/api", (_req, res) => {
 });
 
 app.use("/api/auth", authRouter);
-
+app.use("/api/annonces", annoncesRouter);
+app.use("/api/finances", financesRouter);
 export default app;
