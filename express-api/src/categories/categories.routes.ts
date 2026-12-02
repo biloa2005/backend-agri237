@@ -8,11 +8,11 @@ const router = Router();
 router.get("/", (req, res, next) => categoriesController.list(req, res, next));
 router.get("/:id", (req, res, next) => categoriesController.getById(req, res, next));
 
-// Gestion réservée à l'ADMIN
+// Gestion réservée à l'ADMIN 
 router.post(
   "/",
-//   requireAuth,
-//   requireRole("ADMIN"),
+   requireAuth,
+   requireRole("ADMIN"),
   (req, res, next) => categoriesController.create(req, res, next)
 );
 
