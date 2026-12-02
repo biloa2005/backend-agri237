@@ -809,9 +809,4 @@ paths:
       responses:
         "201":
           description: Réponse générée par Gemini et sauvegardée
-"""
 
-with open("swagger.yaml", "w", encoding="utf-8") as f:
-    f.write(yaml_content.strip() + "\n")
-
-print("swagger.yaml généré avec succès.")
