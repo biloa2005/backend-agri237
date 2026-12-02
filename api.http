@@ -1,0 +1,12 @@
+### Lister les catégories (public)
+GET http://localhost:3000/api/categories
+
+### Créer une catégorie (ADMIN)
+POST http://localhost:3000/api/categories
+Content-Type: application/json
+
+
+{
+  "nom": "Céréales",
+  "description": "Maïs, riz, mil et autres céréales"
+}
