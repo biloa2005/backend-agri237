@@ -29,6 +29,12 @@ const swaggerDocument = YAML.load(
   path.resolve(process.cwd(), "src", "docs", "swagger.yaml")
 );
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+const swaggerPath = path.resolve(process.cwd(), "src", "docs", "swagger.yaml");
+
+
+if (!swaggerDocument?.openapi) {
+  console.error("swagger.yaml introuvable ou invalide à :", swaggerPath);
+}
 
 // Routes API
 app.use("/api/auth", authRouter);
