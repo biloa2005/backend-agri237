@@ -2,6 +2,9 @@ import path from "node:path";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import swaggerUi from "swagger-ui-express";
+import YAML from "yamljs";
+
 import authRouter from "./auth/auth.routes.js";
 import annoncesRouter from "./annonces/annonces.routes.js";
 import financesRouter from "./finances/finances.routes.js";
@@ -21,12 +24,18 @@ app.use(express.json());
 
 app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
 
+// Documentation Swagger
+const swaggerDocument = YAML.load(
+  path.resolve(process.cwd(), "src", "docs", "swagger.yaml")
+);
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+
+// Routes API
 app.use("/api/auth", authRouter);
 app.use("/api/annonces", annoncesRouter);
 app.use("/api/finances", financesRouter);
 app.use("/api/avis", avisRouter);
 app.use("/api/conversations", messagerieRouter);
-
 app.use("/api/chatbot", chatbotRouter);
 
 export default app;
