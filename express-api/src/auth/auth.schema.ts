@@ -17,5 +17,10 @@ export const loginSchema = z.object({
   motDePasse: z.string().min(1, 'Le mot de passe est requis'),
 });
 
+export const googleCallbackQuerySchema = z.object({
+  code: z.string().min(1, 'Code OAuth manquant'),
+  state: z.string().optional(),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

@@ -1,9 +1,4 @@
+### 1. Tester la redirection Google OAuth (sans suivre la redirection)
+# @no-redirect
+GET http://localhost:3000/api/auth/google
 
-POST http://localhost:3000/api/categories
-Content-Type: application/json
-
-
-{
-  "nom": "legumes",
-  "description": ""
-}

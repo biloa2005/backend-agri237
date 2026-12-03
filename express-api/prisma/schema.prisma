@@ -43,12 +43,13 @@ enum TypeAction {
 // ───────────── Utilisateurs ─────────────
 
 model Utilisateur {
-  id             String   @id @default(uuid())
+ id             String   @id @default(uuid())
   nom            String
   prenom         String?
   email          String   @unique
-  telephone      String?  
-  motDePasse     String   // toujours stocker le hash (bcrypt, argon2)
+  googleId       String?  @unique
+  telephone      String?
+  motDePasse     String?  // optionnel pour les comptes inscrits uniquement via Google
   role           Role     @default(USER)
   estAgriculteur Boolean  @default(false)
   photoUrl       String?
@@ -56,7 +57,7 @@ model Utilisateur {
   estActif       Boolean  @default(true) // false = compte suspendu
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
-
+  
   produits       Produit[]
   participations Participant[]
   messages       Message[]

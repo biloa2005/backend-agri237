@@ -1,12 +1,19 @@
 import type { Request, Response } from 'express';
 import { ZodError } from 'zod';
+import { env } from '../config/env.js';
 import {
   AuthError,
   getCurrentUser,
+  getGoogleAuthUrl,
   loginUser,
+  loginWithGoogle,
   registerUser,
 } from './auth.services.js';
-import { loginSchema, registerSchema } from './auth.schema.js';
+import {
+  googleCallbackQuerySchema,
+  loginSchema,
+  registerSchema,
+} from './auth.schema.js';
 
 function handleError(err: unknown, res: Response) {
   if (err instanceof ZodError) {
@@ -51,5 +58,30 @@ export async function me(req: Request, res: Response) {
     return res.status(200).json({ utilisateur });
   } catch (err) {
     return handleError(err, res);
+  }
+}
+
+export function googleAuthStart(_req: Request, res: Response) {
+  const url = getGoogleAuthUrl();
+  return res.redirect(url);
+}
+
+export async function googleAuthCallback(req: Request, res: Response) {
+  try {
+    if (req.query.error) {
+      return res.redirect(
+        `${env.frontendUrl}/login?error=${encodeURIComponent(String(req.query.error))}`
+      );
+    }
+
+    const parsed = googleCallbackQuerySchema.parse(req.query);
+    const { token } = await loginWithGoogle(parsed.code);
+
+    return res.redirect(
+      `${env.frontendUrl}/auth/callback?token=${encodeURIComponent(token)}`
+    );
+  } catch (err) {
+    console.error('Erreur callback Google OAuth:', err);
+    return res.redirect(`${env.frontendUrl}/login?error=google_auth_failed`);
   }
 }
