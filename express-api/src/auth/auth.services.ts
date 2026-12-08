@@ -38,7 +38,7 @@ const utilisateurPublicSelect = {
 
 function signToken(utilisateurId: string, role: string): string {
   const options: SignOptions = {
-    expiresIn: env.jwtExpiresIn as SignOptions['expiresIn'],
+    expiresIn: env.jwtExpiresIn as NonNullable<SignOptions['expiresIn']>,
   };
   return jwt.sign({ sub: utilisateurId, role }, env.jwtSecret, options);
 }
@@ -144,13 +144,13 @@ export async function registerUser(input: RegisterInput) {
   const utilisateur = await prisma.utilisateur.create({
     data: {
       nom: input.nom,
-      prenom: input.prenom,
+      prenom: input.prenom ?? null,
       email: input.email,
-      telephone: input.telephone,
+      telephone: input.telephone ?? null,
       motDePasse: motDePasseHash,
       role: 'USER',
       estAgriculteur: input.estAgriculteur ?? false,
-      adresse: input.adresse,
+      adresse: input.adresse ?? null,
     },
     select: utilisateurPublicSelect,
   });

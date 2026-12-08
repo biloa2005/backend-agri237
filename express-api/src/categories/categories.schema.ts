@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const createCategorieSchema = z.object({
   nom: z
-    .string({ required_error: "Le nom de la catégorie est obligatoire" })
+    .string({ error: "Le nom de la catégorie est obligatoire" })
     .trim()
     .min(2, "Le nom doit contenir au moins 2 caractères")
     .max(100, "Le nom ne peut pas dépasser 100 caractères"),

@@ -17,6 +17,10 @@ import passwordResetRoutes from './password-reset/password-reset.routes.js';
 
 const app = express();
 
+app.get("/", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
 const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173,http://127.0.0.1:5173")
   .split(",")
   .map((origin) => origin.trim())
