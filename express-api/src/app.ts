@@ -12,6 +12,8 @@ import avisRouter from "./avis/avis.routes.js";
 import messagerieRouter from "./messagerie/messagerie.routes.js";
 import chatbotRouter from "./chatbot/chatbot.routes.js";
 import categoriesRouter from "./categories/categories.routes.js";
+import profileRoutes from "./profile/profile.routes.js";
+import passwordResetRoutes from './password-reset/password-reset.routes.js';
 
 const app = express();
 
@@ -62,5 +64,7 @@ app.use("/api/avis", avisRouter);
 app.use("/api/conversations", messagerieRouter);
 app.use("/api/chatbot", chatbotRouter);
 app.use("/api/categories", categoriesRouter);
+app.use("/api/profile", profileRoutes);
+app.use('/api/password-reset', passwordResetRoutes);
 
 export default app;
