@@ -1,7 +1,7 @@
 @baseUrl = http://localhost:3000
 
 
-### 1. Créer une catégorie simple
+### 1. Créer une11 catégorie simple
 POST {{baseUrl}}/api/categories
 Content-Type: application/json
 
