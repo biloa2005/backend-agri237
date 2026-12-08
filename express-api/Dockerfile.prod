@@ -15,7 +15,7 @@ COPY . .
 RUN npx prisma generate
 RUN npm run build || true
 
-EXPOSE 4000
+EXPOSE 3000
 
 # Synchronise le schéma sur Neon puis démarre le serveur en production
 CMD ["sh", "-c", "npx prisma db push --accept-data-loss && npm start"]
