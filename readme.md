@@ -44,6 +44,8 @@ API_PORT=3000
 DATABASE_URL=postgresql://agri:change-me@db:5432/agri?schema=public
 JWT_SECRET=replace-with-a-long-random-secret
 JWT_EXPIRES_IN=7d
+ADMIN_EMAIL=admin@gmail.com
+ADMIN_PASSWORD=replace-with-a-strong-password
 
 CORS_ORIGIN=http://localhost:5173,http://127.0.0.1:5173
 FRONTEND_URL=http://localhost:5173
@@ -95,6 +97,8 @@ npm start
 | --- | --- | --- |
 | `DATABASE_URL` | Oui | URL PostgreSQL. Dans Compose, l'hôte est `db`; hors Docker, utilisez l'hôte de votre base. |
 | `JWT_SECRET` | Oui | Secret utilisé pour signer les jetons JWT. Choisissez une valeur aléatoire et gardez-la privée. |
+| `ADMIN_EMAIL` | Oui | Adresse e-mail du compte administrateur initial. |
+| `ADMIN_PASSWORD` | Oui | Mot de passe du compte administrateur initial; choisissez un secret robuste hors développement. |
 | `GOOGLE_CLIENT_ID` | Oui | Identifiant du client Google OAuth. |
 | `GOOGLE_CLIENT_SECRET` | Oui | Secret du client Google OAuth. |
 | `SMTP_PASS` | Oui | Mot de passe SMTP utilisé pour les e-mails de réinitialisation. |
@@ -140,7 +144,8 @@ La réponse contient le jeton à transmettre aux routes authentifiées. La docum
 
 Configurez le service pour construire depuis le dossier `express-api` et utiliser son `Dockerfile` principal. N'imposez pas `npm run dev` comme commande de démarrage : le Dockerfile génère Prisma, compile TypeScript, puis lance `npm start` après la synchronisation du schéma.
 
-Déclarez dans les variables du service au minimum `DATABASE_URL`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` et `SMTP_PASS`. Configurez aussi les paramètres optionnels nécessaires à votre frontend, OAuth, SMTP et Gemini. La base PostgreSQL doit être accessible depuis le conteneur et accepter les connexions avec les identifiants fournis.
+Déclarez dans les variables du service au minimum `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` et `SMTP_PASS`. Configurez aussi les paramètres optionnels nécessaires à votre frontend, OAuth, SMTP et Gemini. La base PostgreSQL doit être accessible depuis le conteneur et accepter les connexions avec les identifiants fournis.
+
+Au premier démarrage, l'API crée un administrateur avec les identifiants `ADMIN_EMAIL` et `ADMIN_PASSWORD` si aucun compte administrateur n'existe. Le mot de passe est stocké sous forme de hash Argon2id. Si l'adresse configurée appartient déjà à un compte non administrateur, le démarrage échoue explicitement au lieu de promouvoir ce compte.
 
 Au démarrage, `npx prisma db push` synchronise le schéma avec la base, sans option autorisant la suppression de données. Cette étape échouera si la base est inaccessible ou si une évolution du schéma nécessite une opération destructive; examinez alors le changement de schéma avant de le déployer. Le serveur écoute sur le port fourni par `PORT`, ou sur `3000` par défaut.
-

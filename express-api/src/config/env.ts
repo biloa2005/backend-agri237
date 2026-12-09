@@ -17,6 +17,10 @@ export const env = {
   jwtSecret: requireEnv('JWT_SECRET'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
 
+  // Compte administrateur initial
+  adminEmail: requireEnv('ADMIN_EMAIL').toLowerCase(),
+  adminPassword: requireEnv('ADMIN_PASSWORD'),
+
   // CORS & Frontend
   corsOrigin: process.env.CORS_ORIGIN || 'http://127.0.0.1:5173',
   frontendUrl: process.env.FRONTEND_URL || 'http://127.0.0.1:5173',
