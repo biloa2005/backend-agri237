@@ -14,6 +14,7 @@ import chatbotRouter from "./chatbot/chatbot.routes.js";
 import categoriesRouter from "./categories/categories.routes.js";
 import profileRoutes from "./profile/profile.routes.js";
 import passwordResetRoutes from './password-reset/password-reset.routes.js';
+import dashboardRoutes from "./dashboard/dashboard.routes.js";
 
 const app = express();
 
@@ -70,5 +71,6 @@ app.use("/api/chatbot", chatbotRouter);
 app.use("/api/categories", categoriesRouter);
 app.use("/api/profile", profileRoutes);
 app.use('/api/password-reset', passwordResetRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 
 export default app;
