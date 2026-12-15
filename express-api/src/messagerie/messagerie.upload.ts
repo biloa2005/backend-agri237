@@ -31,7 +31,3 @@ export const uploadImageMessage = multer({
     files: 1,
   },
 });
-
-export function getExtensionFromMime(mimeType: string): string {
-  return ALLOWED_MIME_TYPES[mimeType] ?? ".jpg";
-}

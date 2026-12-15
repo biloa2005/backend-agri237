@@ -61,6 +61,10 @@ SMTP_SECURE=true
 SMTP_USER=resend
 MAIL_FROM="Support <onboarding@resend.dev>"
 
+CLOUDINARY_CLOUD_NAME=your-cloud-name
+CLOUDINARY_API_KEY=your-api-key
+CLOUDINARY_API_SECRET=your-api-secret
+
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.5-flash
 ```
@@ -102,6 +106,7 @@ npm start
 | `GOOGLE_CLIENT_ID` | Oui | Identifiant du client Google OAuth. |
 | `GOOGLE_CLIENT_SECRET` | Oui | Secret du client Google OAuth. |
 | `SMTP_PASS` | Oui | Mot de passe SMTP utilisé pour les e-mails de réinitialisation. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Requis pour les images | Identifiants Cloudinary utilisés par le backend pour stocker les photos d'annonces et les images de messages. |
 | `JWT_EXPIRES_IN` | Non | Durée de validité du JWT; valeur par défaut : `7d`. |
 | `GOOGLE_CALLBACK_URL` | Non | URL de retour OAuth; valeur locale par défaut : `http://localhost:3000/api/auth/google/callback`. Elle doit aussi être autorisée dans la configuration Google. |
 | `CORS_ORIGIN` | Non | Origines frontend autorisées, séparées par des virgules. |

@@ -1,8 +1,11 @@
-import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "../config/prisma.js";
-import { getExtensionFromMime } from "./annonces.upload.js";
+import {
+  deleteCloudinaryImage,
+  deleteCloudinaryImageByUrl,
+  uploadImageToCloudinary,
+} from "../services/cloudinary.service.js";
 import type {
   CreateAnnonceInput,
   ListAnnoncesQuery,
@@ -11,24 +14,26 @@ import type {
 
 const UPLOAD_DIR = path.resolve(process.cwd(), "uploads", "annonces");
 
-async function savePhotoToDisk(file: Express.Multer.File): Promise<string> {
-  await fs.mkdir(UPLOAD_DIR, { recursive: true });
-  const ext = getExtensionFromMime(file.mimetype);
-  const filename = `${crypto.randomUUID()}${ext}`;
-  const fullPath = path.join(UPLOAD_DIR, filename);
+async function deletePhotoAsset(photoUrl: string | null | undefined): Promise<void> {
+  if (!photoUrl) return;
+  if (!photoUrl.startsWith("/uploads/annonces/")) {
+    await deleteCloudinaryImageByUrl(photoUrl);
+    return;
+  }
 
-  await fs.writeFile(fullPath, file.buffer);
-  return `/uploads/annonces/${filename}`;
-}
-
-async function deletePhotoFromDisk(photoUrl: string | null | undefined): Promise<void> {
-  if (!photoUrl || !photoUrl.startsWith("/uploads/annonces/")) return;
   const filename = path.basename(photoUrl);
   const fullPath = path.join(UPLOAD_DIR, filename);
   try {
     await fs.unlink(fullPath);
-  } catch {
-    // Ignore si le fichier est déjà absent
+  } catch (error) {
+    if (
+      !error ||
+      typeof error !== "object" ||
+      !("code" in error) ||
+      error.code !== "ENOENT"
+    ) {
+      throw error;
+    }
   }
 }
 
@@ -46,10 +51,11 @@ export async function createAnnonce(
     throw Object.assign(new Error("Catégorie introuvable."), { statusCode: 404 });
   }
 
-  let photoUrl: string | null = null;
+  let uploadedPhoto: { url: string; publicId: string } | null = null;
   if (file) {
-    photoUrl = await savePhotoToDisk(file);
+    uploadedPhoto = await uploadImageToCloudinary(file, "annonces");
   }
+  const photoUrl = uploadedPhoto?.url ?? null;
 
   try {
     return await prisma.$transaction(async (tx) => {
@@ -102,9 +108,7 @@ export async function createAnnonce(
       return produit;
     });
   } catch (err) {
-    if (photoUrl) {
-      await deletePhotoFromDisk(photoUrl);
-    }
+    if (uploadedPhoto) await deleteCloudinaryImage(uploadedPhoto.publicId);
     throw err;
   }
 }
@@ -221,78 +225,79 @@ export async function updateAnnonce(
     }
   }
 
-  let newPhotoUrl: string | null = null;
+  let uploadedPhoto: { url: string; publicId: string } | null = null;
   if (file) {
-    newPhotoUrl = await savePhotoToDisk(file);
+    uploadedPhoto = await uploadImageToCloudinary(file, "annonces");
   }
+  const newPhotoUrl = uploadedPhoto?.url ?? null;
 
-  try {
-    const updated = await prisma.$transaction(async (tx) => {
-      if (newPhotoUrl || input.supprimerPhoto) {
-        await tx.photoProduit.deleteMany({ where: { produitId: id } });
-      }
+  const updated = await (async () => {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        if (newPhotoUrl || input.supprimerPhoto) {
+          await tx.photoProduit.deleteMany({ where: { produitId: id } });
+        }
 
-      if (newPhotoUrl) {
-        await tx.photoProduit.create({
+        if (newPhotoUrl) {
+          await tx.photoProduit.create({
+            data: {
+              url: newPhotoUrl,
+              estPrincipale: true,
+              produitId: id,
+            },
+          });
+        }
+
+        const produit = await tx.produit.update({
+          where: { id },
           data: {
-            url: newPhotoUrl,
-            estPrincipale: true,
-            produitId: id,
+            ...(input.nom !== undefined ? { nom: input.nom } : {}),
+            ...(input.description !== undefined ? { description: input.description } : {}),
+            ...(input.prix !== undefined ? { prix: input.prix } : {}),
+            ...(input.unite !== undefined ? { unite: input.unite } : {}),
+            ...(input.localisation !== undefined ? { localisation: input.localisation } : {}),
+            ...(input.estDisponible !== undefined ? { estDisponible: input.estDisponible } : {}),
+            ...(input.categorieId !== undefined ? { categorieId: input.categorieId } : {}),
+          },
+          include: {
+            categorie: { select: { id: true, nom: true } },
+            vendeur: {
+              select: {
+                id: true,
+                nom: true,
+                prenom: true,
+                estAgriculteur: true,
+                adresse: true,
+              },
+            },
+            photos: true,
           },
         });
-      }
 
-      const produit = await tx.produit.update({
-        where: { id },
-        data: {
-          ...(input.nom !== undefined ? { nom: input.nom } : {}),
-          ...(input.description !== undefined ? { description: input.description } : {}),
-          ...(input.prix !== undefined ? { prix: input.prix } : {}),
-          ...(input.unite !== undefined ? { unite: input.unite } : {}),
-          ...(input.localisation !== undefined ? { localisation: input.localisation } : {}),
-          ...(input.estDisponible !== undefined ? { estDisponible: input.estDisponible } : {}),
-          ...(input.categorieId !== undefined ? { categorieId: input.categorieId } : {}),
-        },
-        include: {
-          categorie: { select: { id: true, nom: true } },
-          vendeur: {
-            select: {
-              id: true,
-              nom: true,
-              prenom: true,
-              estAgriculteur: true,
-              adresse: true,
-            },
+        await tx.historique.create({
+          data: {
+            action: "MODIFICATION_PRODUIT",
+            details: `Modification de l'annonce : ${produit.nom}`,
+            utilisateurId: userId,
+            produitId: produit.id,
           },
-          photos: true,
-        },
+        });
+
+        return produit;
       });
-
-      await tx.historique.create({
-        data: {
-          action: "MODIFICATION_PRODUIT",
-          details: `Modification de l'annonce : ${produit.nom}`,
-          utilisateurId: userId,
-          produitId: produit.id,
-        },
-      });
-
-      return produit;
-    });
-
-    if (newPhotoUrl || input.supprimerPhoto) {
-      for (const p of existing.photos) {
-        await deletePhotoFromDisk(p.url);
-      }
+    } catch (err) {
+      if (uploadedPhoto) await deleteCloudinaryImage(uploadedPhoto.publicId);
+      throw err;
     }
+  })();
 
-    return updated;
-  } catch (err) {
-    if (newPhotoUrl) {
-      await deletePhotoFromDisk(newPhotoUrl);
+  if (newPhotoUrl || input.supprimerPhoto) {
+    for (const p of existing.photos) {
+      await deletePhotoAsset(p.url);
     }
-    throw err;
   }
+
+  return updated;
 }
 
 export async function deleteAnnonce(id: string, userId: string, userRole: string) {
@@ -323,6 +328,6 @@ export async function deleteAnnonce(id: string, userId: string, userRole: string
   });
 
   for (const p of existing.photos) {
-    await deletePhotoFromDisk(p.url);
+    await deletePhotoAsset(p.url);
   }
 }

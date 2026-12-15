@@ -1,8 +1,11 @@
-import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "../config/prisma.js";
-import { getExtensionFromMime } from "./messagerie.upload.js";
+import {
+  deleteCloudinaryImage,
+  deleteCloudinaryImageByUrl,
+  uploadImageToCloudinary,
+} from "../services/cloudinary.service.js";
 import type {
   CreateConversationInput,
   ListMessagesQuery,
@@ -11,24 +14,26 @@ import type {
 
 const UPLOAD_DIR = path.resolve(process.cwd(), "uploads", "messages");
 
-async function saveImageToDisk(file: Express.Multer.File): Promise<string> {
-  await fs.mkdir(UPLOAD_DIR, { recursive: true });
-  const ext = getExtensionFromMime(file.mimetype);
-  const filename = `${crypto.randomUUID()}${ext}`;
-  const fullPath = path.join(UPLOAD_DIR, filename);
+async function deleteImageAsset(imageUrl: string | null | undefined): Promise<void> {
+  if (!imageUrl) return;
+  if (!imageUrl.startsWith("/uploads/messages/")) {
+    await deleteCloudinaryImageByUrl(imageUrl);
+    return;
+  }
 
-  await fs.writeFile(fullPath, file.buffer);
-  return `/uploads/messages/${filename}`;
-}
-
-async function deleteImageFromDisk(imageUrl: string | null | undefined): Promise<void> {
-  if (!imageUrl || !imageUrl.startsWith("/uploads/messages/")) return;
   const filename = path.basename(imageUrl);
   const fullPath = path.join(UPLOAD_DIR, filename);
   try {
     await fs.unlink(fullPath);
-  } catch {
-    // Ignore si absent
+  } catch (error) {
+    if (
+      !error ||
+      typeof error !== "object" ||
+      !("code" in error) ||
+      error.code !== "ENOENT"
+    ) {
+      throw error;
+    }
   }
 }
 
@@ -248,10 +253,11 @@ export async function sendMessage(
 ) {
   await assertParticipant(conversationId, expediteurId);
 
-  let imageUrl: string | null = null;
+  let uploadedImage: { url: string; publicId: string } | null = null;
   if (file) {
-    imageUrl = await saveImageToDisk(file);
+    uploadedImage = await uploadImageToCloudinary(file, "messages");
   }
+  const imageUrl = uploadedImage?.url ?? null;
 
   try {
     return await prisma.$transaction(async (tx) => {
@@ -287,9 +293,7 @@ export async function sendMessage(
       return message;
     });
   } catch (err) {
-    if (imageUrl) {
-      await deleteImageFromDisk(imageUrl);
-    }
+    if (uploadedImage) await deleteCloudinaryImage(uploadedImage.publicId);
     throw err;
   }
 }
@@ -311,5 +315,5 @@ export async function deleteMessage(messageId: string, utilisateurId: string) {
   }
 
   await prisma.message.delete({ where: { id: messageId } });
-  await deleteImageFromDisk(message.imageUrl);
+  await deleteImageAsset(message.imageUrl);
 }
